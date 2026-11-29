@@ -37,7 +37,7 @@ body.admin {
   height: 34px;
   border-radius: 10px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-family: var(--font-mono);
   font-size: 13px;
 }
@@ -179,7 +179,7 @@ textarea {
   padding: 10px 12px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--input-bg);
   color: var(--ink);
 }
 
@@ -234,20 +234,20 @@ button:hover,
 
 .primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .primary:hover {
-  background: #cf3a14;
+  background: var(--accent-hover);
 }
 
 .danger {
   background: transparent;
-  color: #b42318;
+  color: var(--danger);
 }
 
 .danger:hover {
-  background: #fdecea;
+  background: var(--danger-soft);
 }
 
 .linkish {
@@ -361,13 +361,13 @@ button:hover,
 }
 
 .badge.live {
-  background: #e3f4e8;
-  color: #1c7c3a;
+  background: var(--ok-soft);
+  color: var(--ok);
 }
 
 .badge.sched {
-  background: #e6f1fb;
-  color: #1b5e9c;
+  background: var(--info-soft);
+  color: var(--info);
 }
 
 .toast {
@@ -379,7 +379,7 @@ button:hover,
   padding: 10px 16px;
   border-radius: 10px;
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
   font-size: 14px;
   animation: toast 2.6s ease forwards;
 }
@@ -393,8 +393,8 @@ button:hover,
 .error {
   padding: 10px 14px;
   border-radius: 10px;
-  background: #fdecea;
-  color: #b42318;
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 14px;
 }
 
@@ -503,4 +503,9 @@ input[type='file']::file-selector-button:hover {
 
 .upload img:not([src]) {
   display: none;
+}
+
+.a-foot .small-toggle {
+  width: 32px;
+  height: 32px;
 }

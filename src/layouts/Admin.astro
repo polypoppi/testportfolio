@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
 import '../styles/admin.css';
+import ThemeScript from '../components/ThemeScript.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
 
 interface Props {
   title: string;
@@ -27,6 +29,7 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <ThemeScript />
     <meta name="robots" content="noindex" />
     <title>{title} · Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -56,6 +59,7 @@ const nav = [
               ))}
             </nav>
             <div class="a-foot">
+              <ThemeToggle class="small-toggle" />
               <a href="/" target="_blank" rel="noopener">
                 View site ↗
               </a>
