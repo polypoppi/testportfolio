@@ -1,0 +1,21 @@
+---
+// Runs before first paint so the page never flashes the wrong theme.
+---
+
+<script is:inline>
+  (function () {
+    var saved;
+    try {
+      saved = localStorage.getItem('theme');
+    } catch (e) {}
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var pick = function () {
+      return saved === 'light' || saved === 'dark' ? saved : mq.matches ? 'dark' : 'light';
+    };
+    document.documentElement.dataset.theme = pick();
+    // Follow the system setting live, until the visitor picks a theme themselves.
+    mq.addEventListener('change', function () {
+      if (saved !== 'light' && saved !== 'dark') document.documentElement.dataset.theme = pick();
+    });
+  })();
+</script>

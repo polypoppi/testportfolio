@@ -295,7 +295,7 @@ const initial = JSON.stringify({
   }
 
   .ed-paper {
-    background: #fff;
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: 16px;
     padding: 40px clamp(20px, 6vw, 80px) 120px;
@@ -303,6 +303,7 @@ const initial = JSON.stringify({
   }
 
   .ed-title {
+    background: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
     padding: 0 !important;
@@ -324,7 +325,7 @@ const initial = JSON.stringify({
     max-width: 680px;
     margin: 18px auto 24px;
     padding: 8px 0;
-    background: #fff;
+    background: var(--card);
     border-bottom: 1px solid var(--line);
   }
 

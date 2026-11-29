@@ -10,6 +10,22 @@
   --accent-2: #f2802b;
   --accent-soft: #fde9e1;
   --sky: #9fcdd3;
+  --on-accent: #ffffff;
+  --accent-hover: #cf3a14;
+  --tile-line: #b9b6ad;
+  --tile-ink: #a3a097;
+  --input-bg: #ffffff;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --ok: #1c7c3a;
+  --ok-soft: #e3f4e8;
+  --info: #1b5e9c;
+  --info-soft: #e6f1fb;
+  --cover-deep: #a52e12;
+  --glow: #fbd6bd;
+  --logo-filter: grayscale(1) opacity(0.45);
+  --cta-shadow: rgba(232, 70, 30, 0.55);
+  color-scheme: light;
 
   --font-sans: 'Familjen Grotesk', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -18,6 +34,113 @@
   --radius: 22px;
   --sidebar: 248px;
   --shadow: 0 1px 0 rgba(23, 23, 26, 0.04), 0 18px 40px -24px rgba(23, 23, 26, 0.25);
+}
+
+/* Dark theme. Applied by the theme switch (data-theme), or by the system setting when no choice is saved. */
+:root[data-theme='dark'] {
+  --paper: #131315;
+  --paper-2: #1e1e21;
+  --card: #1a1a1d;
+  --ink: #f2f0ea;
+  --ink-2: #bdbab2;
+  --ink-3: #85837c;
+  --line: #2f2f34;
+  --accent: #ff6a3d;
+  --accent-2: #f2802b;
+  --accent-soft: #3b1d13;
+  --on-accent: #ffffff;
+  --accent-hover: #ff7f57;
+  --tile-line: #4a4946;
+  --tile-ink: #6f6d67;
+  --input-bg: #141417;
+  --danger: #ff8a7a;
+  --danger-soft: #3a1714;
+  --ok: #6fd48f;
+  --ok-soft: #15301f;
+  --info: #8cc2f5;
+  --info-soft: #132739;
+  --cover-deep: #7a210c;
+  --glow: #5a2c18;
+  --logo-filter: grayscale(1) brightness(0) invert(0.62);
+  --cta-shadow: rgba(255, 106, 61, 0.35);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #131315;
+    --paper-2: #1e1e21;
+    --card: #1a1a1d;
+    --ink: #f2f0ea;
+    --ink-2: #bdbab2;
+    --ink-3: #85837c;
+    --line: #2f2f34;
+    --accent: #ff6a3d;
+    --accent-soft: #3b1d13;
+    --accent-hover: #ff7f57;
+    --tile-line: #4a4946;
+    --tile-ink: #6f6d67;
+    --input-bg: #141417;
+    --danger: #ff8a7a;
+    --danger-soft: #3a1714;
+    --ok: #6fd48f;
+    --ok-soft: #15301f;
+    --info: #8cc2f5;
+    --info-soft: #132739;
+    --cover-deep: #7a210c;
+    --glow: #5a2c18;
+    --logo-filter: grayscale(1) brightness(0) invert(0.62);
+    --cta-shadow: rgba(255, 106, 61, 0.35);
+    --shadow: 0 1px 0 rgba(0, 0, 0, 0.3), 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+    color-scheme: dark;
+  }
+}
+
+.cut {
+  fill: var(--paper);
+}
+
+.cut-s {
+  stroke: var(--paper);
+}
+
+/* Theme switch button (sun in dark mode, moon in light mode). */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.3s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--card);
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.theme-toggle .sun {
+  display: none;
+}
+
+:root[data-theme='dark'] .theme-toggle .sun {
+  display: block;
+}
+
+:root[data-theme='dark'] .theme-toggle .moon {
+  display: none;
 }
 
 *,
@@ -79,6 +202,7 @@ h3 {
   box-shadow: var(--shadow);
   text-decoration: none;
   font-weight: 500;
+  white-space: nowrap;
   transition: transform 0.2s ease;
 }
 
