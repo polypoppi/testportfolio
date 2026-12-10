@@ -1,25 +1,81 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Gallery from '../../components/Gallery.astro';
 import { getProject } from '../../lib/db';
 
 const project = await getProject(Astro.params.slug!);
 if (!project || !project.published) return new Response(null, { status: 404 });
 const paragraphs = project.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+const hasSide = project.stack.length || project.skills.length || project.links.length;
+const host = (url: string) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'mailto:' ? u.pathname : u.hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
 ---
 
 <Base title={project.title} description={project.summary}>
   <a class="back mono" href="/projects">← All projects</a>
   <header class="page-head">
-    <p class="eyebrow">{project.org} · {project.year}</p>
+    <p class="eyebrow">{[project.org, project.year].filter(Boolean).join(' · ')}</p>
     <h1>{project.title}</h1>
     <p>{project.summary}</p>
   </header>
-  <article class="body">
-    {paragraphs.map((para) => <p>{para}</p>)}
-    <div class="stack">
-      {project.stack.map((s) => <span class="chip">{s}</span>)}
-    </div>
-  </article>
+
+  <Gallery shots={project.shots} title={project.title} />
+
+  <div class:list={['detail', { solo: !hasSide }]}>
+    <article class="body">
+      <p class="eyebrow label">About the project</p>
+      {paragraphs.map((para) => <p>{para}</p>)}
+    </article>
+
+    {
+      hasSide ? (
+        <aside class="facts">
+          {project.stack.length > 0 && (
+            <section>
+              <h2 class="eyebrow">Tools used</h2>
+              <ul class="chips">
+                {project.stack.map((s) => (
+                  <li class="chip tool">{s}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {project.skills.length > 0 && (
+            <section>
+              <h2 class="eyebrow">Skills applied</h2>
+              <ul class="chips">
+                {project.skills.map((s) => (
+                  <li class="chip">{s}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {project.links.length > 0 && (
+            <section>
+              <h2 class="eyebrow">Links</h2>
+              <ul class="links">
+                {project.links.map((l) => (
+                  <li>
+                    <a href={l.url} target="_blank" rel="noopener noreferrer">
+                      <span class="l-label">{l.label}</span>
+                      <span class="l-host mono">{host(l.url)}</span>
+                      <span class="l-go" aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+      ) : null
+    }
+  </div>
 </Base>
 
 <style>
@@ -33,15 +89,113 @@ const paragraphs = project.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boo
     color: var(--accent);
   }
 
+  .detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    gap: clamp(32px, 6vw, 72px);
+    max-width: 1100px;
+    align-items: start;
+  }
+
+  .detail.solo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .body {
     max-width: 680px;
     font-size: 18px;
   }
 
-  .stack {
+  .label {
+    margin-top: 0;
+  }
+
+  .facts {
+    position: sticky;
+    top: 32px;
+    display: grid;
+    gap: 28px;
+    padding: 24px;
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 20px;
+  }
+
+  .facts h2 {
+    margin: 0 0 12px;
+    font-weight: 500;
+  }
+
+  .chips {
+    list-style: none;
+    padding: 0;
+    margin: 0;
     display: flex;
-    gap: 8px;
     flex-wrap: wrap;
-    margin-top: 28px;
+    gap: 6px;
+  }
+
+  .tool {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  .links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 8px;
+  }
+
+  .links a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 10px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+  }
+
+  .links a:hover {
+    border-color: var(--accent);
+  }
+
+  .l-label {
+    font-weight: 600;
+  }
+
+  .l-host {
+    grid-column: 1;
+    font-size: 12px;
+    color: var(--ink-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .l-go {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+    transition: transform 0.2s ease;
+  }
+
+  .links a:hover .l-go {
+    transform: translate(2px, -2px);
+    color: var(--accent);
+  }
+
+  @media (max-width: 900px) {
+    .detail {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .facts {
+      position: static;
+      order: -1;
+    }
   }
 </style>

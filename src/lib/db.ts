@@ -42,9 +42,43 @@ export type Project = {
   org: string;
   year: string;
   summary: string;
-  stack: string[];
+  stack: string[]; // tools used
+  skills: string[]; // skills applied
   body: string; // paragraphs separated by blank lines
+  shots: Shot[]; // screenshots, shown as a carousel
+  links: ProjectLink[];
 };
+export type Shot = { src: string; caption: string };
+export type ProjectLink = { label: string; url: string };
+
+// Fills in fields that older projects were saved without.
+export const normalizeProject = (d: any): Omit<Project, 'slug'> => ({
+  title: d.title ?? '',
+  org: d.org ?? '',
+  year: d.year ?? '',
+  summary: d.summary ?? '',
+  stack: Array.isArray(d.stack) ? d.stack : [],
+  skills: Array.isArray(d.skills) ? d.skills : [],
+  body: d.body ?? '',
+  shots: Array.isArray(d.shots) ? d.shots.filter((x: any) => x?.src) : [],
+  links: Array.isArray(d.links) ? d.links.filter((x: any) => x?.url) : [],
+});
+
+// Accepts http(s) and mailto links; adds https:// when the scheme is missing. Returns '' if unusable.
+export function safeUrl(raw: string): string {
+  const v = raw.trim();
+  if (!v) return '';
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
+  try {
+    const u = new URL(withScheme);
+    return ['http:', 'https:', 'mailto:'].includes(u.protocol) ? u.href : '';
+  } catch {
+    return '';
+  }
+}
+
+// Uploaded images live under /media/; nothing else is allowed as a screenshot source.
+export const isMedia = (src: string) => /^\/media\/[\w./-]+$/.test(src) && !src.includes('..');
 
 export type Story = {
   id: number;
@@ -112,7 +146,7 @@ export async function getExperience(): Promise<Job[]> {
 }
 
 const toProject = (r: { id: number; slug: string; published: number; data: string }): Project => ({
-  ...JSON.parse(r.data),
+  ...normalizeProject(JSON.parse(r.data)),
   id: r.id,
   slug: r.slug,
   published: !!r.published,
