@@ -79,6 +79,8 @@ const nav = [
     }
 
     <script>
+      import { uploadImage } from '../scripts/upload';
+
       // Repeatable rows: <button data-add="tpl-id" data-into="#list">, <button data-remove>
       document.addEventListener('click', (e) => {
         const t = e.target as HTMLElement;
@@ -106,23 +108,6 @@ const nav = [
         if (msg && !window.confirm(msg)) e.preventDefault();
       });
 
-      // Resize big photos in the browser (max 1600px, WebP) so uploads stay small.
-      async function shrink(file: File): Promise<Blob> {
-        if (file.type === 'image/gif') return file;
-        try {
-          const bmp = await createImageBitmap(file);
-          const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(bmp.width * scale);
-          canvas.height = Math.round(bmp.height * scale);
-          canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-          const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.85));
-          return blob && blob.type === 'image/webp' && blob.size < file.size ? new File([blob], 'image.webp', { type: 'image/webp' }) : file;
-        } catch {
-          return file;
-        }
-      }
-
       // Image upload fields: <div data-upload> with input[type=file], input[type=hidden], img preview.
       document.querySelectorAll<HTMLElement>('[data-upload]').forEach((box) => {
         const file = box.querySelector<HTMLInputElement>('input[type=file]')!;
@@ -146,14 +131,12 @@ const nav = [
           if (!f) return;
           status.hidden = false;
           status.textContent = 'Uploading…';
-          const body = new FormData();
-          body.append('file', await shrink(f));
-          const res = await fetch('/api/admin/upload', { method: 'POST', body });
-          if (!res.ok) {
-            status.textContent = (await res.text()) || 'Upload failed';
+          try {
+            hidden.value = await uploadImage(f);
+          } catch (err) {
+            status.textContent = (err as Error).message;
             return;
           }
-          hidden.value = (await res.json()).url;
           status.textContent = 'Uploaded. Remember to save.';
           sync();
         });

@@ -1,30 +1,54 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
-import { db, slugify, type Project } from '../../../lib/db';
+import { db, slugify, normalizeProject, safeUrl, isMedia, type Project } from '../../../lib/db';
 
 const isNew = Astro.params.id === 'new';
 const id = Number(Astro.params.id);
 let error = '';
 
+const list = (v: string) => v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+
 if (Astro.request.method === 'POST') {
   const fd = await Astro.request.formData();
   const s = (k: string) => String(fd.get(k) ?? '').trim();
+  const all = (k: string) => fd.getAll(k).map((v) => String(v).trim());
   if (s('action') === 'delete' && !isNew) {
     await db().prepare('DELETE FROM projects WHERE id = ?1').bind(id).run();
     return Astro.redirect('/admin/projects?saved=1');
   }
   const title = s('title') || 'Untitled project';
   const slug = slugify(s('slug') || title);
+
+  const captions = all('shot_caption');
+  const shots = all('shot_src')
+    .map((src, i) => ({ src, caption: captions[i] ?? '' }))
+    .filter((x) => isMedia(x.src));
+
+  const labels = all('l_label');
+  const urls = all('l_url');
+  const links: { label: string; url: string }[] = [];
+  const bad: string[] = [];
+  urls.forEach((raw, i) => {
+    if (!raw) return;
+    const url = safeUrl(raw);
+    if (!url) bad.push(raw);
+    else links.push({ label: labels[i] || new URL(url).hostname.replace(/^www\./, '') || url, url });
+  });
+
   const clash = await db().prepare('SELECT 1 FROM projects WHERE slug = ?1 AND id != ?2').bind(slug, isNew ? 0 : id).first();
-  if (clash) error = `Another project already uses the link “${slug}”.`;
+  if (clash) error = `Another project already uses the page address “${slug}”.`;
+  else if (bad.length) error = `This link doesn’t look like a web address: ${bad.join(', ')}`;
   else {
     const data = JSON.stringify({
       title,
       org: s('org'),
       year: s('year'),
       summary: s('summary'),
-      stack: s('stack').split(',').map((x) => x.trim()).filter(Boolean),
+      stack: list(s('stack')),
+      skills: list(s('skills')),
       body: s('body'),
+      shots,
+      links,
     });
     const published = fd.get('published') ? 1 : 0;
     if (isNew) {
@@ -39,12 +63,14 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-let p: Partial<Project> = { published: true, stack: [] };
+let p: Partial<Project> = { published: true, ...normalizeProject({}) };
 if (!isNew) {
   const r = await db().prepare('SELECT * FROM projects WHERE id = ?1').bind(id).first<any>();
   if (!r) return Astro.redirect('/admin/projects');
-  p = { ...JSON.parse(r.data), id: r.id, slug: r.slug, published: !!r.published };
+  p = { ...normalizeProject(JSON.parse(r.data)), id: r.id, slug: r.slug, published: !!r.published };
 }
+const shots = p.shots ?? [];
+const links = p.links ?? [];
 ---
 
 <Admin title={isNew ? 'New project' : p.title!}>
@@ -54,26 +80,102 @@ if (!isNew) {
     {!isNew && p.published && <a class="button" href={`/projects/${p.slug}`} target="_blank" rel="noopener">View on site ↗</a>}
   </div>
 
-  <form method="post" class="panel">
+  <form method="post">
     {error && <p class="error" role="alert">{error}</p>}
-    <label class="field"><span>Title</span><input type="text" name="title" value={p.title} required /></label>
-    <div class="grid-3">
-      <label class="field"><span>Where</span><input type="text" name="org" value={p.org} placeholder="Company or personal" /></label>
-      <label class="field"><span>Year</span><input type="text" name="year" value={p.year} /></label>
-      <label class="field"><span>Link</span><input type="text" name="slug" value={p.slug} placeholder="auto from title" /></label>
-    </div>
-    <label class="field">
-      <span>Summary <small class="hint">(one or two lines for the project card)</small></span>
-      <textarea name="summary" rows="2">{p.summary}</textarea>
-    </label>
-    <label class="field">
-      <span>Tools used <small class="hint">(comma separated)</small></span>
-      <input type="text" name="stack" value={(p.stack ?? []).join(', ')} />
-    </label>
-    <label class="field">
-      <span>Full write-up <small class="hint">(leave a blank line between paragraphs)</small></span>
-      <textarea name="body" rows="10">{p.body}</textarea>
-    </label>
+
+    <section class="panel">
+      <h2>Basics</h2>
+      <label class="field"><span>Title</span><input type="text" name="title" value={p.title} required /></label>
+      <div class="grid-3">
+        <label class="field"><span>Where</span><input type="text" name="org" value={p.org} placeholder="Company or personal" /></label>
+        <label class="field"><span>Year</span><input type="text" name="year" value={p.year} /></label>
+        <label class="field"><span>Page address</span><input type="text" name="slug" value={p.slug} placeholder="auto from title" /></label>
+      </div>
+      <label class="field">
+        <span>Summary <small class="hint">(one or two lines for the project card)</small></span>
+        <textarea name="summary" rows="2">{p.summary}</textarea>
+      </label>
+      <label class="field">
+        <span>Full write-up <small class="hint">(leave a blank line between paragraphs)</small></span>
+        <textarea name="body" rows="10">{p.body}</textarea>
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2>Tools & skills</h2>
+      <div class="grid-2">
+        <label class="field">
+          <span>Tools used <small class="hint">(comma separated)</small></span>
+          <input type="text" name="stack" value={(p.stack ?? []).join(', ')} placeholder="Power Apps, SharePoint" />
+        </label>
+        <label class="field">
+          <span>Skills applied <small class="hint">(comma separated)</small></span>
+          <input type="text" name="skills" value={(p.skills ?? []).join(', ')} placeholder="Process design, Data modelling" />
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Screenshots</h2>
+      <p class="hint">Shown as a carousel on the project page; visitors can open each one full screen. The first one is also the cover on the Projects page. Use ↑ ↓ to change the order.</p>
+      <ol id="shots" class="shots">
+        {
+          shots.map((sh) => (
+            <li class="shot" data-row>
+              <img src={sh.src} alt="" loading="lazy" />
+              <input type="hidden" name="shot_src" value={sh.src} />
+              <input type="text" name="shot_caption" value={sh.caption} placeholder="Caption (optional)" aria-label="Caption" />
+              <div class="shot-tools">
+                <button class="small" type="button" data-move="-1" title="Move up">↑</button>
+                <button class="small" type="button" data-move="1" title="Move down">↓</button>
+                <button class="danger small" type="button" data-remove title="Remove">✕</button>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="actions">
+        <input id="shot-files" type="file" accept="image/*" multiple />
+        <span id="shot-status" class="up-status">You can pick several images at once.</span>
+      </div>
+      <template id="tpl-shot">
+        <li class="shot" data-row>
+          <img alt="" />
+          <input type="hidden" name="shot_src" />
+          <input type="text" name="shot_caption" placeholder="Caption (optional)" aria-label="Caption" />
+          <div class="shot-tools">
+            <button class="small" type="button" data-move="-1" title="Move up">↑</button>
+            <button class="small" type="button" data-move="1" title="Move down">↓</button>
+            <button class="danger small" type="button" data-remove title="Remove">✕</button>
+          </div>
+        </li>
+      </template>
+    </section>
+
+    <section class="panel">
+      <h2>Links</h2>
+      <p class="hint">Live site, demo video, repository, case study… Leave empty if there’s nothing public.</p>
+      <div id="links">
+        {
+          links.map((l) => (
+            <div class="row lk" data-row>
+              <label class="field"><span>Label</span><input type="text" name="l_label" value={l.label} placeholder="Live site" /></label>
+              <label class="field"><span>Address</span><input type="text" name="l_url" value={l.url} placeholder="https://…" /></label>
+              <button class="danger small" data-remove title="Remove">✕</button>
+            </div>
+          ))
+        }
+      </div>
+      <button class="small" data-add="tpl-lk" data-into="#links">+ Add link</button>
+      <template id="tpl-lk">
+        <div class="row lk" data-row>
+          <label class="field"><span>Label</span><input type="text" name="l_label" placeholder="Live site" /></label>
+          <label class="field"><span>Address</span><input type="text" name="l_url" placeholder="https://…" /></label>
+          <button class="danger small" data-remove title="Remove">✕</button>
+        </div>
+      </template>
+    </section>
+
     <label class="check"><input type="checkbox" name="published" checked={p.published} /> Show on my site</label>
     <div class="savebar">
       <button class="primary" type="submit" name="action" value="save">{isNew ? 'Create project' : 'Save project'}</button>
@@ -81,3 +183,105 @@ if (!isNew) {
     </div>
   </form>
 </Admin>
+
+<style>
+  .lk {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: end;
+  }
+
+  .shots {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .shot {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px;
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+    counter-increment: shot;
+  }
+
+  .shot img {
+    width: 120px;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+  }
+
+  .shot:first-child img {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .shot-tools {
+    display: flex;
+    gap: 6px;
+  }
+
+  .shot:first-child [data-move='-1'],
+  .shot:last-child [data-move='1'] {
+    visibility: hidden;
+  }
+
+  @media (max-width: 760px) {
+    .lk,
+    .shot {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shot img {
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  import { uploadImage } from '../../../scripts/upload';
+
+  const list = document.getElementById('shots')!;
+  const tpl = document.getElementById('tpl-shot') as HTMLTemplateElement;
+  const input = document.getElementById('shot-files') as HTMLInputElement;
+  const status = document.getElementById('shot-status')!;
+
+  list.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-move]');
+    if (!btn) return;
+    const row = btn.closest('li')!;
+    if (btn.dataset.move === '-1') row.previousElementSibling?.before(row);
+    else row.nextElementSibling?.after(row);
+    btn.focus();
+  });
+
+  input.addEventListener('change', async () => {
+    const files = [...(input.files ?? [])];
+    if (!files.length) return;
+    let done = 0;
+    const failed: string[] = [];
+    for (const f of files) {
+      status.textContent = `Uploading ${done + 1} of ${files.length}…`;
+      try {
+        const url = await uploadImage(f, 2000);
+        const node = tpl.content.cloneNode(true) as DocumentFragment;
+        node.querySelector('img')!.src = url;
+        (node.querySelector('input[name=shot_src]') as HTMLInputElement).value = url;
+        list.appendChild(node);
+        done++;
+      } catch (err) {
+        failed.push(`${f.name}: ${(err as Error).message}`);
+      }
+    }
+    input.value = '';
+    status.textContent =
+      (done ? `Added ${done} screenshot${done > 1 ? 's' : ''}. Remember to save.` : '') + (failed.length ? ` Not added: ${failed.join('; ')}` : '');
+  });
+</script>

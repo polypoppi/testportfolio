@@ -15,15 +15,28 @@ const projects = await getProjects();
   <div class="grid">
     {
       projects.map((p, i) => (
-        <a class="card proj" href={`/projects/${p.slug}`}>
-          <span class="num mono">{String(i + 1).padStart(2, '0')}</span>
-          <h2>{p.title}</h2>
-          <p class="meta mono">{p.org} · {p.year}</p>
-          <p>{p.summary}</p>
-          <div class="stack">
-            {p.stack.map((s) => (
-              <span class="chip">{s}</span>
-            ))}
+        <a class="card proj has-cover" href={`/projects/${p.slug}`}>
+          {p.shots.length > 0 ? (
+            <div class="cover">
+              <img src={p.shots[0].src} alt="" loading="lazy" decoding="async" />
+              {p.shots.length > 1 && <span class="shots mono">{p.shots.length} screenshots</span>}
+            </div>
+          ) : (
+            <div class="cover blank" aria-hidden="true">
+              <span class="mono">{String(i + 1).padStart(2, '0')}</span>
+            </div>
+          )}
+          <div class="inner">
+            <span class="num mono">{String(i + 1).padStart(2, '0')}</span>
+            <h2>{p.title}</h2>
+            <p class="meta mono">{[p.org, p.year].filter(Boolean).join(' · ')}</p>
+            <p class="sum">{p.summary}</p>
+            <div class="stack">
+              {p.stack.map((s) => (
+                <span class="chip">{s}</span>
+              ))}
+            </div>
+            {p.links.length > 0 && <span class="haslink mono">↗ {p.links.length === 1 ? p.links[0].label : `${p.links.length} links`}</span>}
           </div>
           <span class="go" aria-hidden="true">→</span>
         </a>
@@ -44,9 +57,76 @@ const projects = await getProjects();
     position: relative;
     display: flex;
     flex-direction: column;
-    padding: 24px;
+    overflow: hidden;
     text-decoration: none;
     transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 24px;
+  }
+
+  .cover {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--paper-2);
+    border-bottom: 1.5px solid var(--line);
+    overflow: hidden;
+  }
+
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+    transition: transform 0.4s ease;
+  }
+
+  .blank {
+    display: grid;
+    place-items: center;
+    background-color: var(--paper-2);
+    background-image: radial-gradient(var(--line) 1.2px, transparent 1.2px);
+    background-size: 16px 16px;
+  }
+
+  .blank span {
+    font-size: clamp(56px, 8vw, 88px);
+    font-weight: 600;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--tile-line);
+    transition: -webkit-text-stroke-color 0.2s ease;
+  }
+
+  .proj:hover .blank span {
+    -webkit-text-stroke-color: var(--accent);
+  }
+
+  .proj:hover .cover img {
+    transform: scale(1.03);
+  }
+
+  .shots {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .haslink {
+    margin-top: 14px;
+    font-size: 13px;
+    color: var(--accent);
   }
 
   .proj:hover {
@@ -70,7 +150,7 @@ const projects = await getProjects();
     color: var(--ink-3);
   }
 
-  .proj p:not(.meta) {
+  .sum {
     color: var(--ink-2);
     font-size: 16px;
     flex: 1;
@@ -84,10 +164,20 @@ const projects = await getProjects();
 
   .go {
     position: absolute;
-    top: 20px;
-    right: 22px;
+    top: 14px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
     font-size: 22px;
     transition: transform 0.2s ease;
+  }
+
+  .has-cover .go {
+    background: var(--card);
+    font-size: 18px;
   }
 
   .proj:hover .go {
